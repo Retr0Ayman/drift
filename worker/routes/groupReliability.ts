@@ -1,5 +1,5 @@
 import type { Handler } from "../shared/types";
-import { json } from "../shared/http";
+import { json, EDGE_TTL } from "../shared/http";
 import { runGroupReliabilityTick } from "../backfill/groupReliability";
 
 interface Row {
@@ -34,7 +34,7 @@ export const handleGroupReliability: Handler = async ({ env }) => {
         computed_at: r.computed_at,
       };
     }
-    return json({ groups: byKey }, MAXAGE);
+    return json({ groups: byKey }, MAXAGE, 200, EDGE_TTL);
   } catch {
     // Migration not applied yet, or D1 genuinely unreachable -- an honest
     // empty map, same "nothing here yet, not a 500" pattern /api/catalog

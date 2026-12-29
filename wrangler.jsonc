@@ -18,6 +18,12 @@
 		// exactly like it already does for in-app navigation.
 		"not_found_handling": "single-page-application"
 	},
+	// Workers Cache: serves opted-in GET responses without running the Worker or
+	// touching D1. Works on workers.dev, unlike caches.default. Opt-in per route,
+	// see EDGE_TTL / edgeOptIn in worker/shared/http.ts.
+	"cache": {
+		"enabled": true
+	},
 	"observability": {
 		"enabled": true
 	},

@@ -1,6 +1,6 @@
 import type { Env } from "./shared/env";
 import type { Handler } from "./shared/types";
-import { CORS } from "./shared/http";
+import { CORS, edgeOptIn } from "./shared/http";
 import { handleAppdetails } from "./routes/appdetails";
 import { handleResolve } from "./routes/resolve";
 import { handleBuild } from "./routes/build";
@@ -143,18 +143,20 @@ export default {
 
     if (path.startsWith("/api/")) {
       if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
-      if (/^\/api\/watchlist\/[A-Za-z0-9]{4,16}\/feed\.xml$/.test(path)) return handleWatchlistFeed({ request, env });
+      if (/^\/api\/watchlist\/[A-Za-z0-9]{4,16}\/feed\.xml$/.test(path)) return edgeOptIn(await handleWatchlistFeed({ request, env }));
       const handler = ROUTES[path];
-      if (handler) return handler({ request, env });
-      return new Response(JSON.stringify({ error: "not found" }), {
-        status: 404,
-        headers: { ...CORS, "Content-Type": "application/json" },
-      });
+      if (handler) return edgeOptIn(await handler({ request, env }));
+      return edgeOptIn(
+        new Response(JSON.stringify({ error: "not found" }), {
+          status: 404,
+          headers: { ...CORS, "Content-Type": "application/json" },
+        }),
+      );
     }
 
-    if (path === "/sitemap.xml") return handleSitemap({ request, env });
+    if (path === "/sitemap.xml") return edgeOptIn(await handleSitemap({ request, env }));
 
-    return env.ASSETS.fetch(request);
+    return edgeOptIn(await env.ASSETS.fetch(request));
   },
 
   // Five cron patterns (see wrangler.jsonc's `triggers.crons`), dispatched

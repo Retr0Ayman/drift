@@ -32,12 +32,15 @@ async function baseline(db: D1Database): Promise<void> {
 export async function detectWatchEvents(db: D1Database): Promise<number> {
   const now = Date.now();
   // Only games whose releases moved recently (last_release_ts is indexed).
+  // A correlated subquery, not a JOIN: SQLite planned the JOIN + GROUP BY as a
+  // full scan of releases (~10k rows read per tick; this shape reads ~30).
   const cracked = await db
     .prepare(
       `INSERT OR IGNORE INTO alert_events (game_id, kind, event_ts, created_at)
-       SELECT g.id, 'cracked', MIN(r.ts) * 1000, ?
-       FROM games g JOIN releases r ON r.game_id = g.id AND r.is_repack = 0 AND r.is_anonymous = 0
-       WHERE g.last_release_ts > ? GROUP BY g.id`,
+       SELECT id, 'cracked', first_ts * 1000, ? FROM (
+         SELECT g.id, (SELECT MIN(r.ts) FROM releases r WHERE r.game_id = g.id AND r.is_repack = 0 AND r.is_anonymous = 0) AS first_ts
+         FROM games g WHERE g.last_release_ts > ?
+       ) WHERE first_ts IS NOT NULL`,
     )
     .bind(now, Math.floor((now - RECENT_WINDOW_MS) / 1000))
     .run();

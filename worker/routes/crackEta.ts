@@ -1,5 +1,5 @@
 import type { Handler } from "../shared/types";
-import { json } from "../shared/http";
+import { json, EDGE_TTL } from "../shared/http";
 import { runCrackEtaStatsTick } from "../backfill/crackEta";
 
 interface Row {
@@ -42,7 +42,7 @@ export const handleCrackEta: Handler = async ({ env }) => {
         computed_at: r.computed_at,
       };
     }
-    return json({ publishers, groups }, MAXAGE);
+    return json({ publishers, groups }, MAXAGE, 200, EDGE_TTL);
   } catch {
     return json({ publishers: {}, groups: {} }, 5);
   }

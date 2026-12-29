@@ -95,7 +95,7 @@ export function useLiveCatalog(): LiveCatalog {
       const r = await fetch(`/api/catalog?page=${page}&per_page=${PER_PAGE}`);
       const data = (await r.json()) as CatalogResponse;
       const list = data.games || [];
-      setTotal(data.total ?? null);
+      if (data.total != null) setTotal(data.total); // only page 1 carries it
       if (!list.length) {
         hasMoreRef.current = false;
         setHasMore(false);
@@ -215,7 +215,7 @@ export function useLiveCatalog(): LiveCatalog {
           const r = await fetch(`/api/catalog?page=${page}&per_page=${PER_PAGE}`);
           const data = (await r.json()) as CatalogResponse;
           const list = data.games || [];
-          setTotal(data.total ?? null);
+          if (data.total != null) setTotal(data.total); // only page 1 carries it
           const more = !!data.hasMore && list.length > 0;
           hasMoreRef.current = more;
           setHasMore(more);

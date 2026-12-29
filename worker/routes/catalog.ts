@@ -1,5 +1,5 @@
 import type { Handler } from "../shared/types";
-import { json } from "../shared/http";
+import { json, EDGE_TTL } from "../shared/http";
 import { methodForGroup } from "../shared/constants";
 import { parseVersionFromDirname } from "../backfill/parse";
 
@@ -64,6 +64,9 @@ const MAX_PER_PAGE = 500;
    requests (e.g. a page's own multiple loadMore calls in quick
    succession), not a meaningful staleness window on its own. */
 const MAXAGE = 30;
+// Browsers keep the 30s above; Cloudflare's edge holds each page for EDGE_TTL.
+// Without that, every visitor's full catalog load went to D1 (~32k rows read
+// each, so ~150 visits alone used up the 5M/day free tier).
 
 /* FIX (confirmed live): the first version of this route paginated games
    with LIMIT/OFFSET, then fetched their releases with a second query using
@@ -103,11 +106,12 @@ export const handleCatalog: Handler = async ({ request, env }) => {
 
   try {
     const [totalRow, rows] = await Promise.all([
-      env.orlaz_catalog.prepare("SELECT COUNT(*) as n FROM games").first<{ n: number }>(),
-      env.orlaz_catalog.prepare(QUERY).bind(perPage, offset).all<JoinedRow>(),
+      // COUNT(*) scans every row, so only page 1 pays for it.
+      page === 1 ? env.orlaz_catalog.prepare("SELECT COUNT(*) as n FROM games").first<{ n: number }>() : null,
+      env.orlaz_catalog.prepare(QUERY).bind(perPage + 1, offset).all<JoinedRow>(),
     ]);
 
-    const total = totalRow?.n ?? 0;
+    const total = totalRow?.n;
     const byGame = new Map<string, { row: JoinedRow; releases: JoinedRow[] }>();
     const order: string[] = [];
     for (const row of rows.results || []) {
@@ -120,7 +124,9 @@ export const handleCatalog: Handler = async ({ request, env }) => {
       if (row.rel_group_name) entry.releases.push(row);
     }
 
-    const games = order.map((id) => {
+    // One game more than asked for was fetched, purely to know if there's a next page.
+    const hasMore = order.length > perPage;
+    const games = order.slice(0, perPage).map((id) => {
       const { row: g, releases } = byGame.get(id)!;
       return {
         id: g.id,
@@ -196,7 +202,7 @@ export const handleCatalog: Handler = async ({ request, env }) => {
       };
     });
 
-    return json({ games, total, hasMore: offset + games.length < total }, MAXAGE);
+    return json({ games, total, hasMore }, MAXAGE, 200, games.length ? EDGE_TTL : 0);
   } catch {
     // Migrations not applied yet, or D1 genuinely unreachable -- an honest
     // "nothing here yet" empty page, not a 500. useLiveCatalog.ts falls
