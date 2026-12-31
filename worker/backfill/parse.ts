@@ -199,7 +199,20 @@ const SEQUEL_ARABIC_DIGIT_RE = /^[2-9]$/;
    City 2 (appid 2832400) are the other three confirmed live. */
 const ARABIC_SEQUEL_FRANCHISES = new Set(["garten of banban", "monument valley", "dark quest", "the lust city"]);
 
+/* xREL titles that are too generic, or in German, for the release they carry
+   (all confirmed live 2026-12-31, each target resolved against Steam). Matched
+   on the dirname too, because "Shin Megami Tensei V" and "Hatsune Miku" are
+   buckets that can hold more than one game. */
+const DIRNAME_TITLES: Array<[xrelTitle: string, dirname: RegExp, title: string]> = [
+  ["south park: die rektakuläre zerreißprobe", /fractured.but.whole/i, "South Park: The Fractured But Whole"],
+  ["shin megami tensei v", /^shin.megami.tensei.v.vengeance/i, "Shin Megami Tensei V: Vengeance"],
+  ["persona 4", /^persona.4.golden/i, "Persona 4 Golden"],
+  ["hatsune miku", /project.diva.mega.mix.plus/i, "Hatsune Miku: Project DIVA Mega Mix+"],
+];
+
 function correctedTitleFromDirname(extTitle: string, dirname: string): string {
+  const known = DIRNAME_TITLES.find(([t, re]) => t === extTitle.toLowerCase() && re.test(dirname));
+  if (known) return known[2];
   const words = dirname.replace(/-[A-Za-z0-9]+$/, "").split(/[._]+/).filter(Boolean);
   const titleWords = extTitle.split(/\s+/).filter(Boolean);
   if (!titleWords.length || words.length <= titleWords.length) return extTitle;

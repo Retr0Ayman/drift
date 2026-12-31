@@ -16,7 +16,7 @@ describe("worker/frontend hand-synced copies agree", () => {
     expect(worker.STARRED_GROUPS.map(norm).sort()).toEqual(web.STARRED_GROUPS.map(norm).sort());
   });
 
-  const groups = ["DenuvOwO", "ARTiFACT", "0xZeOn", "0xZe0n", "voices38", "RUNE", "EMPRESS", "CPY", "CODEX", "FLT", "TENOKE", "SKiDROW", "ElAmigos", "FitGirl", "DODI", "x.X.RIDDICK.X.x", "KaOsKrew", "ShadowEagle", "ALI213", "RVTFiX", "P2P", "PLAYMAGiC", "SomeUnknownGroup"];
+  const groups = ["DenuvOwO", "ARTiFACT", "0xZeOn", "0xZe0n", "voices38", "SAKURAA", "MDT", "Natsue", "Aoba", "RUNE", "EMPRESS", "CPY", "CODEX", "FLT", "TENOKE", "SKiDROW", "ElAmigos", "FitGirl", "DODI", "x.X.RIDDICK.X.x", "KaOsKrew", "ShadowEagle", "ALI213", "RVTFiX", "P2P", "PLAYMAGiC", "SomeUnknownGroup"];
 
   it.each(groups)("classify %s identically", (g) => {
     expect(worker.methodForGroup(g)).toBe(web.methodForGroup(g));

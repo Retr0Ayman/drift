@@ -77,5 +77,5 @@ export const handleXrelP2PGroup: Handler = async ({ request }) => {
   // Same lesson as worker/routes/xrel/group.ts: never cache a transient
   // upstream failure as long as a real result.
   const maxage = upstreamFailed ? 20 : 900;
-  return json({ list, totalCount: list.length }, maxage);
+  return json({ list, totalCount: list.length }, maxage, 200, upstreamFailed ? 0 : maxage);
 };

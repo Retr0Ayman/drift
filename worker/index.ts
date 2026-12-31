@@ -82,7 +82,7 @@ const HOUSEKEEPING_CRON = "*/5 * * * *";
 //                 staggered by minute: :10 enrichment repair,    header 30 (each + a few
 //                 :25 first-seen reconcile, :40 header upgrade;  D1 calls, <= 45)
 //                 other minutes idle
-//   every 15 min  collect (12) -> alert -> sync (22) -> aggregates  sequential, see
+//   every 15 min  collect (18) -> alert -> sync (22) -> aggregates  sequential, see
 //                 runFifteenMinuteSlot; alert/sync run first so nothing starves them
 //   5-min slot's  push alerts (10) + discography sweep (36) at :05/:20/:35/:50,
 //   idle minutes  or push + Steam build sweep (22 games, 26) otherwise

@@ -149,5 +149,6 @@ export const handleXrelGroup: Handler = async ({ request }) => {
   // Success TTL matches the shortened upstream cacheTtl above (300s) so the
   // response callers receive is never staler than the fetch that built it.
   const maxage = upstreamFailed ? 20 : 300;
-  return json({ list: [...seen.values()] }, maxage);
+  // Edge-cached on success: every open tab polls every starred group, and xREL rate-limits.
+  return json({ list: [...seen.values()] }, maxage, 200, upstreamFailed ? 0 : maxage);
 };

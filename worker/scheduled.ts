@@ -201,19 +201,28 @@ export async function runScheduledAlert(env: Env, candidates?: RawXrelRelease[])
    the next tick (they are still absent from D1). */
 export const SYNC_NEW_TITLE_CAP = 3;
 
+/* Rotates which unknown titles get this tick's few slots. Always taking the
+   first ones let a title that can never resolve on Steam hold a slot forever
+   and starve everything behind it. */
+export function pickFresh<T>(fresh: T[], now: number): T[] {
+  if (fresh.length <= SYNC_NEW_TITLE_CAP) return fresh;
+  const start = (Math.floor(now / 900_000) * SYNC_NEW_TITLE_CAP) % fresh.length;
+  return [...fresh.slice(start), ...fresh.slice(0, start)].slice(0, SYNC_NEW_TITLE_CAP);
+}
+
 export async function runSteadyStateSync(env: Env, candidates?: RawXrelRelease[]): Promise<void> {
   const grouped = groupRowsByTitle(candidates ?? (await collectCandidates(env)));
   const games = [...grouped.values()];
   const known = await existingGameIds(env.orlaz_catalog, games.map((g) => g.id));
-  const fresh = games.filter((g) => !known.has(g.id)).slice(0, SYNC_NEW_TITLE_CAP);
+  const fresh = pickFresh(games.filter((g) => !known.has(g.id)), Date.now());
   const enrichments = await resolveAndEnrichBatch(env, fresh.map((g) => g.title));
   await upsertGames(env.orlaz_catalog, games, enrichments);
 }
 
 // Per-task subrequest budgets for the 15-minute slot (Workers Free: 50 per
-// invocation). Collect 7 typical (1 browse + 3 groups x (search + 1 p2p
+// invocation). Collect 15 typical (1 browse + 7 groups x (search + 1 p2p
 // page)), sync <= 3 new titles x ~6, leaving room for D1 and the aggregates.
-const BUDGET_COLLECT = 12;
+const BUDGET_COLLECT = 18;
 const BUDGET_SYNC = 22;
 
 async function guarded(name: string, task: () => Promise<unknown>): Promise<boolean> {

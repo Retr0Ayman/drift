@@ -100,6 +100,10 @@ const KNOWN_APPID_OVERRIDES: Record<string, number> = {
   "grand theft auto iii": 12100,
   "grand theft auto vice city": 12110,
   "grand theft auto san andreas": 12120,
+  // Delisted by Konami, so storesearch never returns them. appids confirmed
+  // 2026-12-31: 1259970 via appdetails, 456610 via SteamDB.
+  "efootball pes 2021": 1259970,
+  "pro evolution soccer 2017": 456610,
 };
 
 export const handleResolve: Handler = async ({ request }) => {

@@ -5,7 +5,9 @@
    classify a release the same honest way the frontend does) rather than a
    cross-directory import that would couple the two build boundaries. Keep
    both files in sync by hand if either list ever changes. */
-export const STARRED_GROUPS = ["voices38", "DenuvOwO", "ARTiFACT"];
+// P2P crackers never appear in xREL's browse feed, so each must be polled by
+// name. 15-minute slot cost: 2 requests per group (see BUDGET_COLLECT).
+export const STARRED_GROUPS = ["voices38", "DenuvOwO", "ARTiFACT", "SAKURAA", "MDT", "Natsue", "Aoba"];
 
 const normGroup = (g: string): string => (g || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
