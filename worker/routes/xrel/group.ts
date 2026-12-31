@@ -1,3 +1,5 @@
+import { starredGroupId } from "../../shared/constants";
+import { handleXrelP2PGroup } from "./p2pGroup";
 import type { Handler } from "../../shared/types";
 import { json, enc } from "../../shared/http";
 import { normalizeP2P, type RawXrelRelease } from "../../shared/xrel";
@@ -38,11 +40,20 @@ const MAX_PAGES = 20;
    the real ceiling of what's currently retrievable, not the group's true
    full historical output, which may be higher than what xREL's search will
    currently hand back through this endpoint. */
-export const handleXrelGroup: Handler = async ({ request }) => {
+export const handleXrelGroup: Handler = async ({ request, env }) => {
   const url = new URL(request.url);
   const name = url.searchParams.get("name");
   if (!name) return json({ error: "pass ?name=<group>" }, 60, 400);
   const target = name.toLowerCase();
+
+  // Known group: read its newest releases by id, no rate-limited search.
+  // Falls through to the search if that comes back empty.
+  const knownId = starredGroupId(name);
+  if (knownId) {
+    const res = await handleXrelP2PGroup({ request: new Request(`https://internal.invalid/api/xrel/p2p-group?max_pages=1&group_id=${knownId}`), env });
+    const { list } = (await res.json()) as { list?: RawXrelRelease[] };
+    if (list?.length) return json({ list }, 300, 200, 300);
+  }
 
   // Confirmed live: xREL's search intermittently returns a non-OK response
   // under load -- this route gets hit far more often now that the catalog

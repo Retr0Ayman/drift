@@ -6,8 +6,23 @@
    cross-directory import that would couple the two build boundaries. Keep
    both files in sync by hand if either list ever changes. */
 // P2P crackers never appear in xREL's browse feed, so each must be polled by
-// name. 15-minute slot cost: 2 requests per group (see BUDGET_COLLECT).
+// name. Give a new one its id in STARRED_GROUP_IDS too (`group_id` on any of
+// its rows from /api/xrel/group?name=...).
 export const STARRED_GROUPS = ["voices38", "DenuvOwO", "ARTiFACT", "SAKURAA", "MDT", "Natsue", "Aoba"];
+
+/* xREL group ids (confirmed live 2026-12-31). xREL rate-limits title searches
+   hard: polling 7 groups by search came back empty for about half of them.
+   Looking releases up by id has no such trouble and returns fuller history. */
+const STARRED_GROUP_IDS: Record<string, string> = {
+  voices38: "79a59cb317c0",
+  denuvowo: "d84f8fe31868",
+  artifact: "8ed4a01b1960",
+  sakuraa: "812afa3319b3",
+  mdt: "960dfb6d19ba",
+  natsue: "7f6e5e5819b4",
+  aoba: "cdade40c199a",
+};
+export const starredGroupId = (name: string): string | undefined => STARRED_GROUP_IDS[(name || "").toLowerCase()];
 
 const normGroup = (g: string): string => (g || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 

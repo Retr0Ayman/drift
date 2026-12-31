@@ -3,7 +3,7 @@ import { handleXrelBrowse } from "./routes/xrel/browse";
 import { handleXrelGroup } from "./routes/xrel/group";
 import { handleXrelP2PGroup } from "./routes/xrel/p2pGroup";
 import type { RawXrelRelease } from "./shared/xrel";
-import { STARRED_GROUPS, methodForGroup, isRepackGroup, isAnonymousUpload, isWindowsRelease } from "./shared/constants";
+import { STARRED_GROUPS, starredGroupId, methodForGroup, isRepackGroup, isAnonymousUpload, isWindowsRelease } from "./shared/constants";
 import { groupRowsByTitle } from "./backfill/parse";
 import { resolveAndEnrichBatch } from "./backfill/resolve";
 import { upsertGames, existingGameIds } from "./backfill/db";
@@ -72,7 +72,8 @@ export async function collectCandidates(env: Env): Promise<RawXrelRelease[]> {
       let rows: RawXrelRelease[] = [];
       if (groupRes.ok) rows = ((await groupRes.json()) as ListResponse).list || [];
 
-      const groupId = rows.find((r) => r.group_id)?.group_id;
+      // A starred group with a known id was already read from the p2p source.
+      const groupId = starredGroupId(name) ? undefined : rows.find((r) => r.group_id)?.group_id;
       if (groupId) {
         try {
           const deepRes = await handleXrelP2PGroup({
@@ -220,8 +221,8 @@ export async function runSteadyStateSync(env: Env, candidates?: RawXrelRelease[]
 }
 
 // Per-task subrequest budgets for the 15-minute slot (Workers Free: 50 per
-// invocation). Collect 15 typical (1 browse + 7 groups x (search + 1 p2p
-// page)), sync <= 3 new titles x ~6, leaving room for D1 and the aggregates.
+// invocation). Collect 8 typical (1 browse + 7 groups x 1 p2p
+// page; more only when xREL needs retries), sync <= 3 new titles x ~6, leaving room for D1 and the aggregates.
 const BUDGET_COLLECT = 18;
 const BUDGET_SYNC = 22;
 

@@ -16,6 +16,10 @@ describe("worker/frontend hand-synced copies agree", () => {
     expect(worker.STARRED_GROUPS.map(norm).sort()).toEqual(web.STARRED_GROUPS.map(norm).sort());
   });
 
+  it("knows the xREL id of every starred group", () => {
+    for (const g of worker.STARRED_GROUPS) expect(worker.starredGroupId(g), g).toMatch(/^[0-9a-f]{12}$/);
+  });
+
   const groups = ["DenuvOwO", "ARTiFACT", "0xZeOn", "0xZe0n", "voices38", "SAKURAA", "MDT", "Natsue", "Aoba", "RUNE", "EMPRESS", "CPY", "CODEX", "FLT", "TENOKE", "SKiDROW", "ElAmigos", "FitGirl", "DODI", "x.X.RIDDICK.X.x", "KaOsKrew", "ShadowEagle", "ALI213", "RVTFiX", "P2P", "PLAYMAGiC", "SomeUnknownGroup"];
 
   it.each(groups)("classify %s identically", (g) => {
