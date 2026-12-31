@@ -8,6 +8,7 @@ import { hasDenuvoNow, daysSinceRelease, countDenuvoRemovals, DENUVO_TAG } from 
 import { slugify, coverImg } from "../../lib/format";
 import GlassPanel from "../ui/GlassPanel";
 import Reveal from "../ui/Reveal";
+import { DENUVO_SEO } from "../../lib/gameSeo";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import type { Game } from "../../types/game";
 import "./DenuvoTracker.css";
@@ -38,10 +39,7 @@ export default function DenuvoTracker() {
   const { data: stats, loading } = useDenuvoRemovalStats();
   const statusLine = describeSources(useDenuvoStatus());
 
-  usePageMeta({
-    title: "Denuvo Removal Tracker",
-    description: "Real, computed publisher Denuvo-removal patterns, and which currently-protected titles are closest to their publisher's typical removal window.",
-  });
+  usePageMeta(DENUVO_SEO);
 
   const rows: TrackerRow[] = useMemo(() => {
     return games

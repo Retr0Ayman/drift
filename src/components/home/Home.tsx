@@ -5,6 +5,7 @@ import FilterBar from "./FilterBar";
 import Pagination from "../ui/Pagination";
 import { useCatalog } from "../../hooks/useCatalog";
 import { usePageSize } from "../../hooks/usePageSize";
+import { HOME_SEO_TITLE } from "../../lib/gameSeo";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { availableGenres, availableYears, passesFilters, sortGames, type SortKey, type StatusFilter } from "../../lib/filters";
 import { gTimestamp } from "../../lib/catalog";
@@ -15,7 +16,7 @@ const VALID_STATUS: StatusFilter[] = ["all", "outdated", "hv", "trad", "uncracke
 export default function Home() {
   const { games, hasMore, loading, loadMore } = useCatalog();
   usePageMeta({
-    title: "Crack, build & version tracker",
+    title: HOME_SEO_TITLE,
     description: `Live crack and build status for ${games.length || "dozens of"} PC games — hypervisor and traditional cracks side by side.`,
   });
   const [pageSize, setPageSize] = usePageSize(24);

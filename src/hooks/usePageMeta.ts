@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { SITE_NAME } from "../lib/gameSeo";
 
 interface PageMeta {
   title: string;
@@ -6,7 +7,6 @@ interface PageMeta {
   image?: string;
 }
 
-const SITE_NAME = "orlaz";
 const DEFAULT_DESCRIPTION =
   "Live crack, build and version status for PC games — hypervisor and traditional cracks side by side, flagged the moment either falls behind the latest patch.";
 
@@ -32,6 +32,16 @@ export function usePageMeta({ title, description, image }: PageMeta) {
     setMeta("property", "og:title", fullTitle);
     setMeta("property", "og:description", desc);
     setMeta("property", "og:type", "website");
+    // Canonical follows the route, or every page would claim to be the one first loaded.
+    const url = `https://drift.orlaz.workers.dev${window.location.pathname}`;
+    setMeta("property", "og:url", url);
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.appendChild(canonical);
+    }
+    canonical.href = url;
     if (image) setMeta("property", "og:image", image);
   }, [title, description, image]);
 }

@@ -37,7 +37,16 @@
          actually happen. -->
     <link rel="preload" href="/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="alternate" type="application/rss+xml" title="orlaz — new cracks" href="/api/feed.xml" />
-    <title>orlaz · by DaRealAyman</title>
+    <title>PC Game Crack Status &amp; Denuvo Tracker · orlaz</title>
+    <!-- Defaults. worker/routes/gamePage.ts rewrites these per game before the
+         HTML is sent; usePageMeta updates them on in-app navigation. -->
+    <meta name="description" content="Check if a PC game is cracked yet: live crack status, Denuvo tracking and build versions for thousands of games. Status tracking only, no downloads." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="orlaz" />
+    <meta property="og:title" content="PC Game Crack Status &amp; Denuvo Tracker · orlaz" />
+    <meta property="og:description" content="Check if a PC game is cracked yet: live crack status, Denuvo tracking and build versions for thousands of games. Status tracking only, no downloads." />
+    <!-- No canonical here: this file answers every route, so a fixed one would
+         mark them all as copies of the homepage. -->
     <!-- Sitewide structured data: real, static facts about the site itself
          (name/URL/what it is), never a per-game claim -- those are injected
          per-route by usePageStructuredData (see GameDetail.tsx) since they

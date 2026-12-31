@@ -20,6 +20,7 @@ import WatchToggle from "../ui/WatchToggle";
 import NotifyToggle from "../ui/NotifyToggle";
 import Tabs, { type TabDef } from "../ui/Tabs";
 import SegmentedControl from "../ui/SegmentedControl";
+import { gameSeoDescription, gameSeoTitle } from "../../lib/gameSeo";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { usePageStructuredData } from "../../hooks/usePageStructuredData";
 import { usePlatformP2PIndex } from "../../hooks/usePlatformP2PIndex";
@@ -136,8 +137,8 @@ export default function GameDetail() {
   // raced against Lenis's re-asserted position on its own animation frame
   // instead of reinforcing it.
   usePageMeta({
-    title: game?.title || "Title not found",
-    description: game?.desc || undefined,
+    title: mergedGame ? gameSeoTitle(mergedGame.title) : "Title not found",
+    description: mergedGame ? gameSeoDescription(mergedGame) : undefined,
     image: game ? coverImg(game) || undefined : undefined,
   });
 

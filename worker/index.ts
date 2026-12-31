@@ -19,6 +19,7 @@ import { handleFact } from "./routes/fact";
 import { handleOutlook } from "./routes/outlook";
 import { handleSearchAssist } from "./routes/searchAssist";
 import { handleSitemap } from "./routes/sitemap";
+import { handleDenuvoPage, handleGamePage } from "./routes/gamePage";
 import { handleBadge } from "./routes/badge";
 import { handleWishlist } from "./routes/wishlist";
 import { handleFeed } from "./routes/feed";
@@ -156,6 +157,9 @@ export default {
     }
 
     if (path === "/sitemap.xml") return edgeOptIn(await handleSitemap({ request, env }));
+
+    if (/^\/game\/[^/]+$/.test(path)) return handleGamePage({ request, env });
+    if (path === "/denuvo-tracker") return handleDenuvoPage({ request, env });
 
     return edgeOptIn(await env.ASSETS.fetch(request));
   },

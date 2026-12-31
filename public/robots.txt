@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /watchlist
+Disallow: /api/admin/
+
+Sitemap: https://drift.orlaz.workers.dev/sitemap.xml
