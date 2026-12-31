@@ -28,6 +28,7 @@ import { handleWatchlistTrack } from "./routes/watchlistTrack";
 import { handleTrending } from "./routes/trending";
 import { handleWatchlistSync } from "./routes/watchlistSync";
 import { runFifteenMinuteSlot } from "./scheduled";
+import { ensureAppidIndex } from "./backfill/db";
 import { runBackfillTick } from "./backfill/run";
 import { runDeepBackfillTick } from "./backfill/deepRun";
 import { runArchiveBackfillTick } from "./backfill/archiveRun";
@@ -246,6 +247,11 @@ export default {
       else
         ctx.waitUntil(
           (async () => {
+            try {
+              await ensureAppidIndex(env.orlaz_catalog);
+            } catch (e) {
+              console.error("ensureAppidIndex failed:", e instanceof Error ? e.message : String(e));
+            }
             try {
               await withSubrequestBudget(BUDGET_PUSH, () => runWatchEventsTick(env));
             } catch (e) {

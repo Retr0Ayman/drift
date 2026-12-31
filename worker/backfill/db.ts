@@ -14,6 +14,18 @@ export async function setBackfillState(db: D1Database, key: string, value: strin
     .run();
 }
 
+/* Migration 0022's index, applied by the Worker itself: deploys don't run
+   migrations, and until it exists every appid lookup scans the whole games
+   table (~4M rows read a day from the discography sweep alone). Same
+   statement as the migration and IF NOT EXISTS, so running both is harmless.
+   One state read per call once it's done. */
+export const APPID_INDEX_KEY = "appid_index_created_at";
+export async function ensureAppidIndex(db: D1Database): Promise<void> {
+  if (await getBackfillState(db, APPID_INDEX_KEY)) return;
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_games_appid ON games(appid)").run();
+  await setBackfillState(db, APPID_INDEX_KEY, String(Date.now()));
+}
+
 const UPSERT_GAME_SQL = `
   INSERT INTO games (id, xrel_key, title, appid, year, released, developer, publisher, genres, tags, former_tags, current_build, current_build_updated_at, desc, fact, metacritic, source_name, source_url, header, accent_color_primary, accent_color_secondary, updated_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
