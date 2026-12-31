@@ -31,6 +31,8 @@ interface JoinedRow {
   accent_color_primary: string | null;
   accent_color_secondary: string | null;
   updated_at: number;
+  rid: number;
+  last_release_ts: number | null;
   rel_method: string | null;
   rel_group_name: string | null;
   rel_build: number | null;
@@ -66,7 +68,7 @@ const MAX_PER_PAGE = 500;
 const MAXAGE = 30;
 // Browsers keep the 30s above; Cloudflare's edge holds each page for EDGE_TTL.
 // Without that, every visitor's full catalog load went to D1 (~32k rows read
-// each, so ~150 visits alone used up the 5M/day free tier).
+// each at 2,500 games, so ~150 visits alone used up the 5M/day free tier).
 
 /* FIX (confirmed live): the first version of this route paginated games
    with LIMIT/OFFSET, then fetched their releases with a second query using
@@ -86,35 +88,58 @@ const MAXAGE = 30;
    cron bookkeeping timestamp, and refreshStale.ts bumping the oldest rows
    was promoting 2018-era cracks above yesterday's releases on the homepage.
    Indexed, so this ORDER BY still reads only the LIMIT'd rows. */
-const QUERY = `
+const joined = (source: string): string => `
   SELECT g.*, r.method as rel_method, r.group_name as rel_group_name, r.build as rel_build,
     r.version as rel_version, r.date as rel_date, r.ts as rel_ts, r.note as rel_note,
     r.xrel_id as rel_xrel_id, r.link_href as rel_link_href, r.is_repack as rel_is_repack,
     r.is_anonymous as rel_is_anonymous, r.update_count as rel_update_count,
     r.first_seen_date as rel_first_seen_date, r.first_seen_build as rel_first_seen_build,
     r.first_seen_ts as rel_first_seen_ts, r.first_seen_verified as rel_first_seen_verified
-  FROM (SELECT * FROM games ORDER BY last_release_ts DESC LIMIT ? OFFSET ?) g
+  FROM (${source}) g
   LEFT JOIN releases r ON r.game_id = g.id
-  ORDER BY g.last_release_ts DESC, r.ts DESC
+  ORDER BY g.last_release_ts DESC, g.rid DESC, r.ts DESC
 `;
+const ORDER = "ORDER BY last_release_ts DESC, rowid DESC";
+const BY_OFFSET = joined(`SELECT rowid as rid, * FROM games ${ORDER} LIMIT ? OFFSET ?`);
+/* Cursor paging: OFFSET reads (and bills) every row it skips, which at ~5,700
+   games was about half the cost of a full catalog load. `next` is
+   "<last_release_ts>_<rowid>" of the page's last game, with an empty ts once
+   inside the games that have no release (NULL sorts last under DESC). */
+const AFTER_DATED = joined(`SELECT rowid as rid, * FROM games WHERE last_release_ts <= ? AND (last_release_ts < ? OR rowid < ?) ${ORDER} LIMIT ?`);
+const AFTER_UNDATED = joined("SELECT rowid as rid, * FROM games WHERE last_release_ts IS NULL AND rowid < ? ORDER BY rowid DESC LIMIT ?");
+const MAX_ROWID = Number.MAX_SAFE_INTEGER;
+
+async function rowsAfter(db: D1Database, cursor: string, limit: number): Promise<JoinedRow[]> {
+  const [ts, rid] = cursor.split("_");
+  const undated = async (before: number, n: number): Promise<JoinedRow[]> =>
+    (await db.prepare(AFTER_UNDATED).bind(before, n).all<JoinedRow>()).results || [];
+  if (ts === "") return undated(Number(rid), limit);
+  const dated = (await db.prepare(AFTER_DATED).bind(Number(ts), Number(ts), Number(rid), limit).all<JoinedRow>()).results || [];
+  const got = new Set(dated.map((r) => r.id)).size;
+  return got < limit ? [...dated, ...(await undated(MAX_ROWID, limit - got))] : dated;
+}
 
 export const handleCatalog: Handler = async ({ request, env }) => {
   const url = new URL(request.url);
   const page = Math.max(1, Number(url.searchParams.get("page") || "1") || 1);
   const perPage = Math.min(MAX_PER_PAGE, Math.max(1, Number(url.searchParams.get("per_page") || DEFAULT_PER_PAGE) || DEFAULT_PER_PAGE));
   const offset = (page - 1) * perPage;
+  const cursor = url.searchParams.get("cursor");
+  if (cursor !== null && !/^\d*_\d+$/.test(cursor)) return json({ error: "bad cursor" }, 0, 400);
 
   try {
     const [totalRow, rows] = await Promise.all([
       // COUNT(*) scans every row, so only page 1 pays for it.
-      page === 1 ? env.orlaz_catalog.prepare("SELECT COUNT(*) as n FROM games").first<{ n: number }>() : null,
-      env.orlaz_catalog.prepare(QUERY).bind(perPage + 1, offset).all<JoinedRow>(),
+      page === 1 && cursor === null ? env.orlaz_catalog.prepare("SELECT COUNT(*) as n FROM games").first<{ n: number }>() : null,
+      cursor !== null
+        ? rowsAfter(env.orlaz_catalog, cursor, perPage + 1)
+        : env.orlaz_catalog.prepare(BY_OFFSET).bind(perPage + 1, offset).all<JoinedRow>().then((r) => r.results || []),
     ]);
 
     const total = totalRow?.n;
     const byGame = new Map<string, { row: JoinedRow; releases: JoinedRow[] }>();
     const order: string[] = [];
-    for (const row of rows.results || []) {
+    for (const row of rows) {
       let entry = byGame.get(row.id);
       if (!entry) {
         entry = { row, releases: [] };
@@ -126,6 +151,8 @@ export const handleCatalog: Handler = async ({ request, env }) => {
 
     // One game more than asked for was fetched, purely to know if there's a next page.
     const hasMore = order.length > perPage;
+    const last = hasMore ? byGame.get(order[perPage - 1])!.row : null;
+    const next = last ? `${last.last_release_ts ?? ""}_${last.rid}` : undefined;
     const games = order.slice(0, perPage).map((id) => {
       const { row: g, releases } = byGame.get(id)!;
       return {
@@ -202,7 +229,7 @@ export const handleCatalog: Handler = async ({ request, env }) => {
       };
     });
 
-    return json({ games, total, hasMore }, MAXAGE, 200, games.length ? EDGE_TTL : 0);
+    return json({ games, total, hasMore, next }, MAXAGE, 200, games.length ? EDGE_TTL : 0);
   } catch {
     // Migrations not applied yet, or D1 genuinely unreachable -- an honest
     // "nothing here yet" empty page, not a 500. useLiveCatalog.ts falls

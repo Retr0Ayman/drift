@@ -11,7 +11,7 @@ export const CORS: Record<string, string> = {
 // How long Workers Cache (`cache.enabled` in wrangler.jsonc) may serve a D1-backed
 // response without running the Worker. Cloudflare's edge only: browsers still
 // follow the shorter Cache-Control max-age.
-export const EDGE_TTL = 1800;
+export const EDGE_TTL = 3600;
 const EDGE_HEADER = "Cloudflare-CDN-Cache-Control";
 
 /* Pass `edgeTtl` only on a public GET route's SUCCESS path. Error fallbacks are

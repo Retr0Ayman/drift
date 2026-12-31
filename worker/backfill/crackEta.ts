@@ -29,7 +29,7 @@ import { slugify } from "./parse";
      precision exactly where this feature must not. */
 
 const MIN_SAMPLE = 3;
-const RECOMPUTE_INTERVAL_MS = 60 * 60 * 1000;
+const RECOMPUTE_INTERVAL_MS = 6 * 60 * 60 * 1000; // full releases scan: 10-20k rows read a run
 
 /* FIX (confirmed live): a game's own `released` column holds Steam's
    CURRENT listing date for its resolved appid -- for a title whose Steam

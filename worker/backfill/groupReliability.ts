@@ -48,7 +48,7 @@ const MIN_SAMPLE = 5;
 // shifts by a handful of rows per tick. Checked (cheap, one backfill_state
 // read) on every steady-state tick; the actual full pass only runs when
 // this window has elapsed.
-const RECOMPUTE_INTERVAL_MS = 60 * 60 * 1000;
+const RECOMPUTE_INTERVAL_MS = 6 * 60 * 60 * 1000; // full releases scan: 10-20k rows read a run
 
 interface ReleaseRow {
   game_id: string;

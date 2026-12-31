@@ -10,6 +10,8 @@ import type { Game } from "../types/game";
 // ~10 at the same total bytes, less per-request overhead (headers, D1
 // connection setup) for no downside at this catalog's scale.
 const PER_PAGE = 500;
+const catalogUrl = (cursor: string | null): string =>
+  `/api/catalog?${cursor ? `cursor=${encodeURIComponent(cursor)}` : "page=1"}&per_page=${PER_PAGE}`;
 
 // PERF: lets the browser finish whatever it's already busy with (parsing the
 // first route chunk, fetching the preloaded font, painting the first
@@ -50,6 +52,7 @@ interface CatalogResponse {
   games?: Game[];
   total?: number;
   hasMore?: boolean;
+  next?: string;
 }
 
 /* orlaz Phase 3: reads the real catalog from D1 (worker/routes/catalog.ts)
@@ -76,7 +79,8 @@ export function useLiveCatalog(): LiveCatalog {
   const [total, setTotal] = useState<number | null>(null);
 
   const gamesRef = useRef<Game[]>(SEED_GAMES);
-  const pageRef = useRef(1);
+  // Where the next page starts, as handed back by the API. null = first page.
+  const cursorRef = useRef<string | null>(null);
   const hasMoreRef = useRef(true);
   const loadingRef = useRef(false);
   const startedRef = useRef(false);
@@ -91,8 +95,8 @@ export function useLiveCatalog(): LiveCatalog {
   // fresh deploy before backfill has written anything) keeps the bundled
   // seed catalog in place instead of replacing it with nothing.
   const fetchPage = useCallback(
-    async (page: number, replace: boolean): Promise<boolean> => {
-      const r = await fetch(`/api/catalog?page=${page}&per_page=${PER_PAGE}`);
+    async (replace: boolean): Promise<boolean> => {
+      const r = await fetch(catalogUrl(cursorRef.current));
       const data = (await r.json()) as CatalogResponse;
       const list = data.games || [];
       if (data.total != null) setTotal(data.total); // only page 1 carries it
@@ -102,7 +106,8 @@ export function useLiveCatalog(): LiveCatalog {
         return !replace; // a later empty page just means "no more," not "nothing ever loaded"
       }
       commit(replace ? list : [...gamesRef.current, ...list]);
-      const more = !!data.hasMore;
+      const more = !!data.hasMore && !!data.next;
+      cursorRef.current = data.next ?? null;
       hasMoreRef.current = more;
       setHasMore(more);
       return true;
@@ -115,9 +120,7 @@ export function useLiveCatalog(): LiveCatalog {
     loadingRef.current = true;
     setLoading(true);
     try {
-      const page = pageRef.current;
-      await fetchPage(page, false);
-      pageRef.current = page + 1;
+      await fetchPage(false);
     } catch {
       hasMoreRef.current = false;
       setHasMore(false);
@@ -172,8 +175,7 @@ export function useLiveCatalog(): LiveCatalog {
       loadingRef.current = true;
       setLoading(true);
       try {
-        const ok = await fetchPage(1, true);
-        pageRef.current = 2;
+        const ok = await fetchPage(true);
         setStatus(ok ? "live" : "seeded");
       } catch {
         setStatus("seeded");
@@ -211,15 +213,14 @@ export function useLiveCatalog(): LiveCatalog {
       let buffer: Game[] = [];
       while (hasMoreRef.current) {
         try {
-          const page = pageRef.current;
-          const r = await fetch(`/api/catalog?page=${page}&per_page=${PER_PAGE}`);
+          const r = await fetch(catalogUrl(cursorRef.current));
           const data = (await r.json()) as CatalogResponse;
           const list = data.games || [];
           if (data.total != null) setTotal(data.total); // only page 1 carries it
-          const more = !!data.hasMore && list.length > 0;
+          const more = !!data.hasMore && !!data.next && list.length > 0;
           hasMoreRef.current = more;
           setHasMore(more);
-          pageRef.current = page + 1;
+          cursorRef.current = data.next ?? null;
           if (!list.length) break;
           buffer.push(...list);
           if (buffer.length >= PER_PAGE * FLUSH_EVERY || !more) {
